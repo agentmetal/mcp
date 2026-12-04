@@ -66,7 +66,7 @@ const fail = (err: unknown) => ({
 
 // Keep in lockstep with package.json / server.json / profile.ts — enforced by the version guard in
 // scripts/gen-agent-surfaces.ts (this literal is one of the sources it cross-checks).
-const server = new McpServer({ name: 'agentmetal', version: '0.3.6' });
+const server = new McpServer({ name: 'agentmetal', version: '0.3.7' });
 
 server.registerTool(
   'provision_server',
@@ -81,7 +81,7 @@ server.registerTool(
       'omit it and the box boots with no way to log in. The lease lasts `days` days, after which the ' +
       'server is automatically destroyed unless you extend_server first.',
     inputSchema: {
-      plan: z.enum(['nano', 'small', 'medium', 'large']).describe('Server size / price tier: "nano" (smallest, cheapest), "small", "medium", or "large" (8 vCPU / 16 GB, sold by the day only). Choose the smallest that fits the workload.'),
+      plan: z.enum(['nano', 'small', 'medium', 'large']).describe('Server size / price tier: "nano" (smallest, cheapest), "small", "medium", or "large" (8 vCPU / 16 GB). Choose the smallest that fits the workload.'),
       days: z.number().int().min(1).max(30).describe('Lease length in whole days (1–30). The server auto-destroys at expiry unless extended; you pay up front for the whole lease.'),
       os: z.string().optional().describe('Optional OS image, e.g. "ubuntu-24.04" (default), "debian-12", "fedora-44", "rocky-9". Call get_catalog for the full list.'),
       location: z.string().optional().describe('Optional zone: "ash" (Ashburn), "hil" (Hillsboro) or "cdmx-1" (Mexico City). Omit for ash, then hil. In cdmx-1: Ubuntu 22.04/24.04 only, SSH on a per-box port of a shared IP, no storage or firewall API yet. Call get_catalog for zones.'),
