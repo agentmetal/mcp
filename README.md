@@ -50,8 +50,8 @@ server (VPS / cloud instance) with no human signup. Paid tools sign USDC payment
 {
   "mcpServers": {
     "agentmetal": {
-      "command": "node",
-      "args": ["packages/mcp/src/index.ts"],
+      "command": "npx",
+      "args": ["-y", "@agentmetal/mcp"],
       "env": {
         "WALLET_PRIVATE_KEY": "0x…",
         "AGENTMETAL_MAX_USDC": "50"

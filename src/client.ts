@@ -46,7 +46,7 @@ export interface ExecResult {
 
 /** The public catalog: plans, offered locations, and add-on pricing. */
 export interface Catalog {
-  plans: { id: string; vcpu: number; memory_gb: number; disk_gb: number; usd_per_day: string; usd_per_month: number }[];
+  plans: { id: string; vcpu: number; memory_gb: number; disk_gb: number; usd_per_day: string; usd_per_month?: number }[];
   locations: { code: string; city: string; country: string }[];
   bandwidth: { included_tb: number; extra_usd_per_tb: string };
   storage: { usd_per_gb_day: string; min_gb: number; max_gb: number };
@@ -63,7 +63,7 @@ export interface Diagnostics {
 }
 
 export interface ProvisionInput {
-  plan: 'nano' | 'small' | 'medium';
+  plan: 'nano' | 'small' | 'medium' | 'large';
   days: number;
   /** OS image, e.g. "ubuntu-24.04" (default) or "debian-12". See get_catalog for the list. */
   os?: string;

@@ -2,10 +2,10 @@
 // Live-payment canary — proves the whole money path end-to-end against PROD on a schedule, so a
 // money-path regression (402 → verify → provision → settle → teardown) surfaces within a day instead
 // of via a customer complaint. Pays the internal pico plan ($0.01/day, X-Test-Token-gated), asserts
-// 201, verifies status, then deletes the real Hetzner box. The DB row is a 1-day pico lease, so the
+// 201, verifies status, then deletes the real box (test-teardown.mjs). The DB row is a 1-day pico lease, so the
 // reaper clears it automatically (and that path exercises the 404-idempotent delete too).
 //
-// Credentials come from deploy/.env (HCLOUD_TOKEN, TEST_PLAN_TOKEN) + deploy/test-wallet.key, matching
+// Credentials come from deploy/.env (HCLOUD_TOKEN, OS_CDMX_*, TEST_PLAN_TOKEN) + deploy/test-wallet.key, matching
 // the rest of the repo's headless scripts. Env vars override the file if set.
 //
 // Exit codes (for the systemd timer / any monitor):
@@ -19,6 +19,7 @@ import { privateKeyToAccount } from 'viem/accounts';
 import { wrapFetchWithPaymentFromConfig } from '@x402/fetch';
 import { ExactEvmScheme } from '@x402/evm';
 import { readFileSync } from 'node:fs';
+import { teardownTestServer } from './test-teardown.mjs';
 
 const API = process.env.AGENTMETAL_API ?? 'https://api.agentmetal.dev';
 const USDC = '0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913';
@@ -32,8 +33,9 @@ const MAX_ACTIVE = 2; // unregistered wallet cap; at/over → skip (reaper shoul
 const root = process.env.CANARY_ROOT ? new URL(`file://${process.env.CANARY_ROOT.replace(/\/?$/, '/')}`) : new URL('../../', import.meta.url);
 const envFile = (() => { try { return readFileSync(new URL('deploy/.env', root), 'utf8'); } catch { return ''; } })();
 const val = (k) => process.env[k] ?? (envFile.match(new RegExp(`^${k}=(.*)$`, 'm'))?.[1] ?? '').trim();
-const HCLOUD = val('HCLOUD_TOKEN');
 const TEST_TOKEN = val('TEST_PLAN_TOKEN');
+// Optional zone pin (e.g. cdmx-1). Unset: the API's default order, which is Hetzner only.
+const LOCATION = process.env.AGENTMETAL_LOCATION || undefined;
 const pk = readFileSync(new URL('deploy/test-wallet.key', root), 'utf8').trim();
 
 const acct = privateKeyToAccount(pk);
@@ -74,7 +76,7 @@ try {
   const res = await payFetch(`${API}/v1/servers`, {
     method: 'POST',
     headers: { 'content-type': 'application/json', 'X-Test-Token': TEST_TOKEN },
-    body: JSON.stringify({ plan: 'pico', days: 1, via: 'canary' }),
+    body: JSON.stringify({ plan: 'pico', days: 1, via: 'canary', location: LOCATION }),
   });
   const body = await res.json();
   if (res.status !== 201) {
@@ -95,18 +97,12 @@ try {
   log(`warn: status verify failed (${(e.message || e).toString().slice(0, 120)})`);
 }
 
-// [4] teardown — delete the real Hetzner box now; the DB row reaps at the 1-day pico lease.
+// [4] teardown: delete the real box now, wherever it landed; the DB row reaps at the 1-day pico lease.
 let cleanupOk = true;
 try {
-  const list = await (await fetch('https://api.hetzner.cloud/v1/servers?per_page=50', { headers: { Authorization: `Bearer ${HCLOUD}` } })).json();
-  const hz = (list.servers || []).find((s) => s.public_net?.ipv4?.ip === server.ipv4);
-  if (hz) {
-    const del = await fetch(`https://api.hetzner.cloud/v1/servers/${hz.id}`, { method: 'DELETE', headers: { Authorization: `Bearer ${HCLOUD}` } });
-    if (del.ok || del.status === 404) log(`teardown: deleted Hetzner box ${hz.id} (${server.ipv4})`);
-    else { cleanupOk = false; log(`warn: Hetzner delete returned ${del.status}`); }
-  } else {
-    log(`teardown: no Hetzner box matched ${server.ipv4} (already gone; DB row reaps at lease end)`);
-  }
+  const gone = await teardownTestServer({ serverId: server.id, val, log });
+  if (gone) log(`teardown: deleted ${gone.substrate} VM ${gone.vmId} (${server.id})`);
+  else { cleanupOk = false; log(`warn: no VM named after ${server.id} on any substrate; find it by hand`); }
 } catch (e) {
   cleanupOk = false;
   log(`warn: teardown error (${(e.message || e).toString().slice(0, 200)}); box reaps at the 1-day lease`);
