@@ -1,6 +1,6 @@
 {
   "name": "@agentmetal/mcp",
-  "version": "0.3.7",
+  "version": "0.3.8",
   "description": "MCP server for AgentMetal: an AI agent can discover, pay (USDC via x402 or card), provision, SSH into, and run commands on its own Linux VPSes over HTTP 402. No signup.",
   "license": "MIT",
   "type": "module",
@@ -50,14 +50,14 @@
     "prepack": "pnpm build"
   },
   "devDependencies": {
-    "@types/node": "^26.6.6",
+    "@types/node": "^26.6.11",
     "typescript": "^7.0.2"
   },
   "dependencies": {
-    "@modelcontextprotocol/sdk": "^1.32.1",
-    "@x402/evm": "^2.30.0",
-    "@x402/fetch": "^2.30.0",
-    "viem": "^2.57.16",
+    "@modelcontextprotocol/sdk": "^1.32.2",
+    "@x402/evm": "^2.33.0",
+    "@x402/fetch": "^2.33.0",
+    "viem": "^2.58.10",
     "zod": "^4.6.7"
   }
 }
